@@ -1,0 +1,13 @@
+model,config,is_default,val_acc,val_f1_macro,train_seconds
+EfficientNetB0,"lr=0.001, dropout=0.3",True,0.7965,0.6564,128.9
+EfficientNetB0,"lr=0.001, dropout=0.5",False,0.7562,0.5933,130.0
+EfficientNetB0,"lr=0.0003, dropout=0.3",False,0.5299,0.3082,129.2
+EfficientNetB0,"lr=0.0003, dropout=0.5",False,0.5202,0.294,132.6
+MobileNetV2,"lr=0.001, dropout=0.3",True,0.8216,0.7329,101.1
+MobileNetV2,"lr=0.001, dropout=0.5",False,0.7867,0.6751,101.5
+MobileNetV2,"lr=0.0003, dropout=0.3",False,0.5863,0.3918,96.7
+MobileNetV2,"lr=0.0003, dropout=0.5",False,0.5696,0.3474,99.3
+SmallCNN,"lr=0.001, width=32",True,0.1552,0.0803,510.2
+SmallCNN,"lr=0.001, width=48",False,0.1209,0.0554,914.1
+SmallCNN,"lr=0.0005, width=32",False,0.0764,0.0096,506.3
+SmallCNN,"lr=0.0005, width=48",False,0.0391,0.002,939.5

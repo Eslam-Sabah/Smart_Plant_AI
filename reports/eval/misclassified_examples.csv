@@ -1,0 +1,25 @@
+file,true,predicted,confidence
+dataset/test\Tomato___Early_blight\2b5bebdd-3af4-41ca-b206-efc1a141e71d___RS_Erly.B 6363.JPG,Tomato___Early_blight,Tomato___Septoria_leaf_spot,0.9689534
+dataset/test\Corn_(maize)___Northern_Leaf_Blight\ed8c1c19-dbd4-4c65-9ec0-e5c206667ac1___RS_NLB 3801.JPG,Corn_(maize)___Northern_Leaf_Blight,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,0.9647584
+dataset/test\Tomato___Early_blight\59fbd532-f75e-4c09-be68-3707d1323868___RS_Erly.B 7863.JPG,Tomato___Early_blight,Tomato___Late_blight,0.93670046
+dataset/test\Tomato___Tomato_Yellow_Leaf_Curl_Virus\d708a0ae-b955-445f-9fd0-a4ca842cae1b___YLCV_NREC 2533.JPG,Tomato___Tomato_Yellow_Leaf_Curl_Virus,Tomato___Spider_mites Two-spotted_spider_mite,0.9298517
+dataset/test\Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot\5cbbb4b8-88cc-4d5f-907a-505a2a831b8a___RS_GLSp 4599.JPG,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,Corn_(maize)___Northern_Leaf_Blight,0.9096952
+dataset/test\Tomato___Early_blight\5688c1fd-cd1f-4fb5-9e0b-d12c0c095023___RS_Erly.B 9511.JPG,Tomato___Early_blight,Tomato___Late_blight,0.9078693
+dataset/test\Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot\79aa374c-1687-42d4-bf48-84e8b1beb762___RS_GLSp 4408.JPG,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,Corn_(maize)___Northern_Leaf_Blight,0.88677305
+dataset/test\Tomato___Early_blight\68f9f67d-e84a-4551-871c-7b56aab9defc___RS_Erly.B 7693.JPG,Tomato___Early_blight,Tomato___Septoria_leaf_spot,0.8842576
+dataset/test\Tomato___Early_blight\dc4cc3e3-0181-48e9-93a2-7c019df0e04b___RS_Erly.B 9513.JPG,Tomato___Early_blight,Tomato___Late_blight,0.8685333
+dataset/test\Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot\2162861c-60d9-4831-b922-362d70a47b92___RS_GLSp 4554.JPG,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,Corn_(maize)___Northern_Leaf_Blight,0.86510426
+dataset/test\Tomato___Spider_mites Two-spotted_spider_mite\d36f91af-2f89-4834-b088-e0604cf9716b___Com.G_SpM_FL 1765.JPG,Tomato___Spider_mites Two-spotted_spider_mite,Tomato___Target_Spot,0.86274815
+dataset/test\Tomato___Tomato_Yellow_Leaf_Curl_Virus\cedaba25-15e2-4451-8073-4a85bacf95ed___YLCV_NREC 2535.JPG,Tomato___Tomato_Yellow_Leaf_Curl_Virus,Tomato___Spider_mites Two-spotted_spider_mite,0.8601409
+dataset/test\Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot\ce28178f-e53a-4555-90b4-d7156fd8333a___RS_GLSp 9307.JPG,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,Corn_(maize)___Northern_Leaf_Blight,0.85679823
+dataset/test\Tomato___Spider_mites Two-spotted_spider_mite\c9412922-5dd2-40c1-855a-921d83076c57___Com.G_SpM_FL 1713.JPG,Tomato___Spider_mites Two-spotted_spider_mite,Tomato___Target_Spot,0.84418464
+dataset/test\Tomato___Tomato_Yellow_Leaf_Curl_Virus\733e5236-e8c7-4f8a-ac55-e58effc3fdc2___YLCV_NREC 2516.JPG,Tomato___Tomato_Yellow_Leaf_Curl_Virus,Tomato___Spider_mites Two-spotted_spider_mite,0.8379142
+dataset/test\Apple___healthy\72910301-856e-491d-b929-efdc81bb3eb5___RS_HL 5765.JPG,Apple___healthy,Soybean___healthy,0.8233801
+dataset/test\Tomato___Early_blight\6ceca8a9-a257-4238-a779-bdb0dccc528e___RS_Erly.B 7604.JPG,Tomato___Early_blight,Tomato___Late_blight,0.8158175
+dataset/test\Corn_(maize)___Northern_Leaf_Blight\a3be7c5c-5a5c-4b66-87f9-d74a9d5d409d___RS_NLB 4228 copy.jpg,Corn_(maize)___Northern_Leaf_Blight,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,0.8123155
+"dataset/test\Pepper,_bell___Bacterial_spot\4d42924a-13e0-4e26-b131-2125e154c542___NREC_B.Spot 9220.JPG","Pepper,_bell___Bacterial_spot","Pepper,_bell___healthy",0.8106269
+dataset/test\Tomato___Septoria_leaf_spot\2cf6759a-c628-4861-a83d-b009c83682a2___Matt.S_CG 7674.JPG,Tomato___Septoria_leaf_spot,Tomato___Target_Spot,0.8022983
+dataset/test\Tomato___Leaf_Mold\3ceb9ab8-dc0e-4f17-a6fb-224b0b8b2e4f___Crnl_L.Mold 8839.JPG,Tomato___Leaf_Mold,Tomato___Septoria_leaf_spot,0.79579914
+dataset/test\Tomato___Tomato_Yellow_Leaf_Curl_Virus\1d284bff-229f-4fb3-89c6-afdaff9e6f3e___UF.GRC_YLCV_Lab 08577.JPG,Tomato___Tomato_Yellow_Leaf_Curl_Virus,Tomato___Bacterial_spot,0.79394966
+dataset/test\Tomato___Tomato_Yellow_Leaf_Curl_Virus\71c057a9-9b84-4424-96a4-3c307eb1dad6___YLCV_NREC 2534.JPG,Tomato___Tomato_Yellow_Leaf_Curl_Virus,Tomato___Spider_mites Two-spotted_spider_mite,0.79260176
+dataset/test\Grape___Esca_(Black_Measles)\6f4e3e0f-9e84-451e-b3aa-61e665ef49b6___FAM_B.Msls 3951.JPG,Grape___Esca_(Black_Measles),Grape___Black_rot,0.7884159

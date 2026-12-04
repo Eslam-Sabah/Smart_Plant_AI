@@ -1,0 +1,2 @@
+model,stage,hparams,val_acc,test_acc,test_f1_macro
+EfficientNetB0,default,"{""lr"": 0.001, ""dropout"": 0.3}",0.9539,0.9561,0.9511
