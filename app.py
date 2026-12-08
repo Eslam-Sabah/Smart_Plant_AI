@@ -10,6 +10,15 @@ from PIL import Image, ImageOps
 
 from app_helpers import check_schema, gradcam_logits, leaf_like_ratio, load_uploaded_image
 
+try:  # optional AI layer: the app runs without it
+    import ai_layer
+except Exception:  # noqa: BLE001 - a missing or broken ai_layer.py must not break the app
+    ai_layer = None
+
+# filled in further down; render_recommendations reads them
+AI_TEXT_SHOWN = False
+AR_ONLY_FIELDS = []
+
 BASE = Path(__file__).parent
 MODEL_PATH = BASE / "plant_model_best.keras"
 CLASS_NAMES_PATH = BASE / "class_names.json"
@@ -105,6 +114,22 @@ T = {
         ],
         "general_note": "The recommendations above are general and approximate because model confidence is low. Try a clearer image to confirm the diagnosis.",
         "checkup": "Inspect the plant every 3 to 5 days and note any change (spots spreading, new leaves healthy or not).",
+        "ai_title": "🤖 AI explanation",
+        "ai_thinking": "Asking the AI to look at the photo...",
+        "ai_off": "The AI explanation is off. Add GEMINI_API_KEY in the app's secrets to turn it on; everything else works as before.",
+        "ai_fail": "The AI explanation isn't available right now. The result above is still the model's own output.",
+        "ai_note": "Written by {model} from your photo and the model's scores. It can be wrong, and it is not a substitute for a qualified agronomist.",
+        "ai_v_ok": "Consistent with the photo",
+        "ai_v_unsure": "Treat with caution",
+        "ai_v_wrong": "Probably wrong",
+        "flag_probably_not_a_leaf": "Very little plant colour in the photo, so it may not be a leaf.",
+        "flag_low_confidence": "The top score is under 60%, so the model is not sure.",
+        "flag_close_call": "The second class is almost as likely as the first.",
+        "kb_ar_only": "Some detailed notes for this class are stored in Arabic only in knowledge.json.",
+        "src_title": "📚 Where this advice comes from",
+        "src_note": "Links checked on {date}. The treatment advice above is drawn from these pages; the link is the source, not the app. Doses, and which products are registered where you live, are set by the product label and by your local extension service or ministry of agriculture.",
+        "src_egypt": " (Egypt-specific)",
+        "src_none": "No verified source is available for this class yet, so the app gives no treatment specifics here. Ask your local extension service or agronomist.",
     },
     "ar": {
         "settings": "⚙️ إعدادات",
@@ -159,6 +184,22 @@ T = {
         ],
         "general_note": "التوصيات أعلاه عامة وتقريبية لأن ثقة الموديل منخفضة. جرب صورة أوضح لتأكيد التشخيص.",
         "checkup": "افحص النبات كل 3 إلى 5 أيام وسجّل التغيّر (انتشار البقع، أوراق جديدة سليمة أو لا).",
+        "ai_title": "🤖 شرح الذكاء الاصطناعي",
+        "ai_thinking": "بنسأل الذكاء الاصطناعي يبص على الصورة...",
+        "ai_off": "شرح الذكاء الاصطناعي متوقف. ضيف GEMINI_API_KEY في secrets التطبيق علشان يشتغل، والباقي شغال عادي.",
+        "ai_fail": "شرح الذكاء الاصطناعي مش متاح دلوقتي. النتيجة فوق لسه نتيجة الموديل نفسه.",
+        "ai_note": "مكتوب بواسطة {model} من صورتك ومن درجات الموديل. ممكن يغلط، ومش بديل عن مهندس زراعي.",
+        "ai_v_ok": "متوافق مع الصورة",
+        "ai_v_unsure": "خد النتيجة بحذر",
+        "ai_v_wrong": "غالبًا غلط",
+        "flag_probably_not_a_leaf": "ألوان النبات في الصورة قليلة جدًا، ممكن متكونش ورقة.",
+        "flag_low_confidence": "أعلى درجة أقل من 60%، يعني الموديل مش متأكد.",
+        "flag_close_call": "الكلاس التاني قريب جدًا من الأول.",
+        "kb_ar_only": "",
+        "src_title": "📚 مصدر التوصية",
+        "src_note": "التوصية فوق مأخوذة من الصفحات دي، والمصدر هو اللينك مش التطبيق. اللينكات دي اتأكدنا منها يوم {date}. الجرعات والمنتجات المسجلة في بلدك بتحكمها نشرة المنتج وجهة الإرشاد الزراعي أو وزارة الزراعة عندك.",
+        "src_egypt": " (خاص بمصر)",
+        "src_none": "مفيش مصدر موثوق للكلاس ده لحد الآن، فالتطبيق مش بيدي تفاصيل علاج هنا. اسأل جهة الإرشاد الزراعي أو مهندس زراعي.",
     },
 }
 t = T[lang]
@@ -173,7 +214,8 @@ html, body, .stMarkdown, button, label, input { font-family: 'Cairo', sans-serif
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stSidebar"] * { color: #1f2d1f; }
 [data-testid="stFileUploaderFile"] * { color: #1f2d1f !important; }
-.block-container { padding-top: 1rem; max-width: 1100px; }
+/* keep the first row clear of Streamlit's fixed header, so the language button is fully clickable */
+.block-container { padding-top: 4.5rem; max-width: 1100px; }
 
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
@@ -348,6 +390,14 @@ def predict(_model, file_bytes, divide_255):
     return _model.predict(preprocess(img, divide_255), verbose=0)[0]
 
 
+@st.cache_data(show_spinner=False, ttl=3600)
+def ai_explain(file_bytes, lang_code, prediction, top_pairs, rel, source_text):
+    """One Gemini call per (photo, language, prediction). Failures are returned, never raised."""
+    return ai_layer.explain(
+        file_bytes, "image/png", lang_code, prediction, top_pairs, rel, source_text
+    )
+
+
 def esc(text):
     return html.escape(str(text)).replace("\n", "<br>")
 
@@ -377,6 +427,25 @@ def kb_text(d, key, default=None):
     if lang == "ar":
         return d.get(f"{key}_ar") or d.get(key) or default
     return d.get(f"{key}_en") or d.get(key) or default
+
+
+def kb_text_exact(d, key):
+    """Only the field that is really in the current language, never a fallback.
+
+    knowledge.json stores most of its detail in Arabic, so the plain kb_text()
+    used to show Arabic text inside the English UI. This returns None instead,
+    and the caller says so.
+    """
+    if lang == "en":
+        return d.get(f"{key}_en")
+    return d.get(key) or d.get(f"{key}_ar")
+
+
+def kb_has_arabic_only(d, keys):
+    """Fields that exist in Arabic but have no _en version (English mode only)."""
+    if lang != "en":
+        return []
+    return [k for k in keys if (d.get(k) or d.get(f"{k}_ar")) and not d.get(f"{k}_en")]
 
 
 def plant_name(cls):
@@ -754,8 +823,8 @@ def render_recommendations(info, class_name, conf):
     cat = classify_problem(class_name)
     g = GENERAL[lang][cat]
 
-    # 1) Specific treatment from knowledge.json
-    treatment = kb_text(info, "treatment")
+    # 1) Specific treatment from knowledge.json (current language only)
+    treatment = kb_text_exact(info, "treatment")
     if treatment:
         st.markdown(
             f'<div class="card"><h4>{t["treat_title"]}</h4><p>{esc(treatment)}</p></div>',
@@ -764,7 +833,7 @@ def render_recommendations(info, class_name, conf):
 
     # 2) Specific symptoms / cause / prevention if present in knowledge.json
     for key, title in (("symptoms", t["symptoms"]), ("cause", t["cause"]), ("prevention", t["prevention"])):
-        val = kb_text(info, key)
+        val = kb_text_exact(info, key)
         if val:
             body = as_list_html(val) if isinstance(val, list) else f"<p>{esc(val)}</p>"
             st.markdown(f'<div class="card"><h4>{title}</h4>{body}</div>', unsafe_allow_html=True)
@@ -797,6 +866,10 @@ def render_recommendations(info, class_name, conf):
         )
     if conf < 0.6:
         st.info(t["general_note"])
+    # English mode: say plainly that some class notes only exist in Arabic, instead
+    # of quietly showing Arabic text in an English page.
+    if AR_ONLY_FIELDS and not AI_TEXT_SHOWN and t["kb_ar_only"]:
+        st.caption(t["kb_ar_only"])
 
 
 # =====================================================================
@@ -836,7 +909,8 @@ if _err:
     st.error(_err)
     st.stop()
 
-if leaf_like_ratio(image) < 0.15:
+leaf_ratio = leaf_like_ratio(image)
+if leaf_ratio < 0.15:
     st.warning(t["leaf_warn"])
 
 with st.spinner(t["analyzing"]):
@@ -882,6 +956,90 @@ with col_res:
         st.warning(t["low_conf"])
     st.caption(t["score_note"])
 
+# ---------------- AI explanation (optional layer) ----------------
+# The five best classes and a plain read of the model's own numbers both go into
+# the prompt. The flags are also shown on their own, so the honesty does not
+# depend on the AI answering.
+top_pairs = tuple(
+    (display_name(class_names[int(i)]), float(probs[int(i)]))
+    for i in np.argsort(probs)[::-1][:5]
+)
+rel = (
+    ai_layer.reliability([p for _, p in top_pairs], leaf_ratio=leaf_ratio)
+    if ai_layer is not None
+    else {"top": conf, "second": 0.0, "margin": conf, "leaf_ratio": leaf_ratio, "flags": []}
+)
+AR_ONLY_FIELDS = kb_has_arabic_only(info, ("treatment", "symptoms", "cause", "prevention"))
+# Verified sources for this class. The AI may only take treatment facts from these,
+# and the app shows every link itself, so the user can check the source.
+_src = ai_layer.sources_for(best_name) if ai_layer is not None else []
+source_text = "\n".join(f"[{s['org']} - {s['title']}] {s['quote']}" for s in _src)
+
+ai_result = None
+if ai_layer is not None and ai_layer.is_configured():
+    with st.spinner(t["ai_thinking"]):
+        ai_result = ai_explain(
+            file_bytes, lang, display_name(best_name), top_pairs, rel, source_text
+        )
+
+verdict = None
+if ai_result and ai_result.get("ok"):
+    verdict = ai_result["verdict"]
+    AI_TEXT_SHOWN = True
+elif "probably_not_a_leaf" in rel["flags"]:
+    verdict = "probably_wrong"
+elif rel["flags"]:
+    verdict = "uncertain"
+
+_badge = {
+    "confident": ("ok", t["ai_v_ok"]),
+    "uncertain": ("unsure", t["ai_v_unsure"]),
+    "probably_wrong": ("bad", t["ai_v_wrong"]),
+}.get(verdict)
+
+if ai_result and ai_result.get("ok"):
+    _flags_html = "".join(
+        f'<p style="margin:6px 0 0;color:#5d4a00">• {esc(t["flag_" + f])}</p>'
+        for f in rel["flags"]
+        if ("flag_" + f) in t
+    )
+    _badge_html = f'<span class="badge {_badge[0]}">{_badge[1]}</span>' if _badge else ""
+    st.markdown(
+        f'<div class="card">{_badge_html}'
+        f'<h4 style="margin-top:10px">{t["ai_title"]}</h4>'
+        f'<p>{esc(ai_result["text"])}</p>{_flags_html}</div>',
+        unsafe_allow_html=True,
+    )
+    st.caption(t["ai_note"].format(model=ai_result.get("model", "Gemini")))
+elif ai_layer is None or not ai_layer.is_configured():
+    st.info(t["ai_off"])
+else:
+    st.warning(t["ai_fail"])
+    if ai_result:
+        st.caption(esc(ai_result.get("error", "")))
+
+# ---------------- Sources for the treatment advice ----------------
+if _src:
+    _items = ""
+    for _s in _src:
+        _scope = t["src_egypt"] if _s.get("scope") == "egypt" else ""
+        _items += (
+            f'<p style="margin:10px 0 0"><b>{esc(_s["org"])}</b>{esc(_scope)}<br>'
+            f'<a href="{esc(_s["url"])}" target="_blank" rel="noopener">{esc(_s["title"])}</a>'
+            f'<br><span style="color:#6b7a6b;font-size:.85rem;direction:ltr">{esc(_s["url"])}</span></p>'
+        )
+        if lang == "en":
+            _items += (
+                f'<p style="margin:6px 0 0;color:#1f2d1f">&ldquo;{esc(_s["quote"])}&rdquo;</p>'
+            )
+    st.markdown(
+        f'<div class="card"><h4>{t["src_title"]}</h4>{_items}</div>', unsafe_allow_html=True
+    )
+    _date = ai_layer.SOURCES_VERIFIED_ON_AR if lang == "ar" else ai_layer.SOURCES_VERIFIED_ON
+    st.caption(t["src_note"].format(date=_date))
+else:
+    st.info(t["src_none"])
+
 # ---------------- Details ----------------
 tab1, tab2, tab3, tab4 = st.tabs(t["tabs"])
 
@@ -889,14 +1047,16 @@ with tab1:
     render_recommendations(info, best_name, conf)
 
 with tab2:
-    if plant_info:
+    _soil = kb_text_exact(plant_info, "soil")
+    _water = kb_text_exact(plant_info, "watering")
+    if _soil or _water:
         st.markdown(
-            f'<div class="card"><h4>{t["soil"]}</h4>'
-            f'<p>{esc(kb_text(plant_info, "soil", "-"))}</p></div>'
-            f'<div class="card"><h4>{t["watering"]}</h4>'
-            f'<p>{esc(kb_text(plant_info, "watering", "-"))}</p></div>',
+            (f'<div class="card"><h4>{t["soil"]}</h4><p>{esc(_soil)}</p></div>' if _soil else "")
+            + (f'<div class="card"><h4>{t["watering"]}</h4><p>{esc(_water)}</p></div>' if _water else ""),
             unsafe_allow_html=True,
         )
+    elif plant_info and kb_has_arabic_only(plant_info, ("soil", "watering")):
+        st.caption(t["kb_ar_only"])
     else:
         st.info(t["no_plant_info"])
 
